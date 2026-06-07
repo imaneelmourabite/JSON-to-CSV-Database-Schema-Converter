@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JSON Converter — CSV & SQL</title>
+<meta name="description" content="Paste raw JSON and instantly convert it to a downloadable CSV file or SQL CREATE TABLE statement.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:           #0d0d0f;
+    --surface:      #141416;
+    --surface2:     #1b1b1e;
+    --border:       rgba(255,255,255,0.07);
+    --border2:      rgba(255,255,255,0.13);
+    --text:         #f0eee8;
+    --muted:        #777672;
+    --faint:        #3a3936;
+    --accent:       #c8f060;
+    --accent-dim:   rgba(200,240,96,0.12);
+    --accent-border:rgba(200,240,96,0.3);
+    --red:          #f25c5c;
+    --red-dim:      rgba(242,92,92,0.1);
+    --font-display: 'Syne', sans-serif;
+    --font-mono:    'DM Mono', monospace;
+    --radius:       10px;
+    --radius-lg:    14px;
+  }
+
+  html { font-size: 16px; scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none; z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed; top: -200px; left: 50%;
+    transform: translateX(-50%);
+    width: 700px; height: 400px;
+    background: radial-gradient(ellipse, rgba(200,240,96,0.06) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ── Nav ── */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 2rem;
+    height: 56px;
+    background: rgba(13,13,15,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-logo {
+    display: flex; align-items: center; gap: 10px;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .nav-logo-icon {
+    width: 28px; height: 28px;
+    background: var(--accent);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .nav-logo-icon svg { width: 16px; height: 16px; }
+
+  .nav-links {
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  .nav-link {
+    padding: 6px 12px;
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    text-decoration: none;
+    border-radius: var(--radius);
+    transition: color 0.15s, background 0.15s;
+  }
+
+  .nav-link:hover { color: var(--text); background: var(--surface2); }
+
+  .nav-badge {
+    font-size: 11px;
+    padding: 3px 8px;
+    background: var(--accent-dim);
+    color: var(--accent);
+    border: 1px solid var(--accent-border);
+    border-radius: 20px;
+    font-family: var(--font-display);
+    font-weight: 600;
+  }
+
+  /* ── Page ── */
+  .page {
+    position: relative; z-index: 1;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 4rem 1.5rem 6rem;
+  }
+
+  /* ── Hero ── */
+  .hero {
+    text-align: center;
+    margin-bottom: 3.5rem;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-family: var(--font-display);
+    font-size: 12px; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--accent);
+    padding: 5px 14px;
+    background: var(--accent-dim);
+    border: 1px solid var(--accent-border);
+    border-radius: 20px;
+    margin-bottom: 1.2rem;
+  }
+
+  h1 {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    color: var(--text);
+    margin-bottom: 1rem;
+  }
+
+  h1 span { color: var(--accent); }
+
+  .hero-sub {
+    font-size: 15px;
+    color: var(--muted);
+    font-family: var(--font-display);
+    max-width: 480px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+
+  /* ── Converter card ── */
+  .converter {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+    animation: fadeUp 0.5s 0.1s ease both;
+  }
+
+  .converter-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .converter-title {
+    font-family: var(--font-display);
+    font-size: 13px; font-weight: 600;
+    color: var(--text);
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--faint);
+    display: inline-block;
+    transition: background 0.2s, box-shadow 0.2s;
+  }
+
+  .dot.ok  { background: var(--accent); box-shadow: 0 0 7px rgba(200,240,96,0.5); }
+  .dot.err { background: var(--red);    box-shadow: 0 0 7px rgba(242,92,92,0.5); }
+
+  .converter-meta {
+    font-size: 11px;
+    color: var(--faint);
+    font-family: var(--font-display);
+  }
+
+  .split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  @media (max-width: 640px) { .split { grid-template-columns: 1fr; } }
+
+  .pane {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pane + .pane {
+    border-left: 1px solid var(--border);
+  }
+
+  @media (max-width: 640px) {
+    .pane + .pane { border-left: none; border-top: 1px solid var(--border); }
+  }
+
+  .pane-label {
+    padding: 8px 14px;
+    font-size: 11px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  textarea {
+    flex: 1;
+    min-height: 300px;
+    padding: 16px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.7;
+    background: var(--surface);
+    color: var(--text);
+    border: none; outline: none;
+    resize: vertical;
+    caret-color: var(--accent);
+    tab-size: 2;
+  }
+
+  textarea::placeholder { color: var(--faint); }
+  textarea:focus { background: #161618; }
+
+  /* ── Tabs ── */
+  .tab-row {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .tab {
+    padding: 10px 18px;
+    font-size: 12px; font-weight: 600;
+    font-family: var(--font-display);
+    letter-spacing: 0.06em; text-transform: uppercase;
+    cursor: pointer; border: none;
+    background: transparent;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color 0.15s;
+  }
+
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab:hover:not(.active) { color: var(--text); }
+
+  /* ── Output ── */
+  .output {
+    flex: 1;
+    min-height: 300px;
+    padding: 16px;
+    font-family: var(--font-mono);
+    font-size: 13px; line-height: 1.7;
+    color: var(--text);
+    white-space: pre;
+    overflow: auto;
+  }
+
+  .output.empty {
+    color: var(--faint);
+    font-family: var(--font-display);
+    font-size: 13px;
+    white-space: normal;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center;
+    gap: 8px;
+  }
+
+  .output.empty svg { opacity: 0.2; }
+
+  /* SQL syntax */
+  .kw   { color: #9d8fff; }
+  .str  { color: #f4a35a; }
+  .num  { color: var(--accent); }
+  .bool { color: #5ccfee; }
+  .cmt  { color: var(--faint); font-style: italic; }
+
+  /* ── Bottom bars ── */
+  .error-bar {
+    display: none;
+    padding: 9px 16px;
+    font-size: 12px;
+    color: var(--red);
+    background: var(--red-dim);
+    border-top: 1px solid rgba(242,92,92,0.2);
+    font-family: var(--font-display);
+  }
+
+  .stats-bar {
+    display: none;
+    padding: 8px 16px; gap: 20px; flex-wrap: wrap;
+    border-top: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .stat { font-size: 12px; color: var(--muted); font-family: var(--font-display); }
+  .stat b { color: var(--accent); font-weight: 500; }
+
+  .output-footer {
+    display: none;
+    padding: 10px 14px; gap: 8px; align-items: center;
+    border-top: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  /* ── Controls ── */
+  .controls {
+    display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+    animation: fadeUp 0.5s 0.15s ease both;
+    margin-bottom: 3rem;
+  }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 10px 20px;
+    font-family: var(--font-display);
+    font-size: 13px; font-weight: 600;
+    border-radius: var(--radius);
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--text); cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn:hover { background: var(--surface2); }
+  .btn:active { transform: scale(0.97); }
+  .btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+  .btn-primary {
+    background: var(--accent); color: #0d0d0f;
+    border-color: var(--accent); font-weight: 700;
+  }
+  .btn-primary:hover { background: #d8f575; border-color: #d8f575; }
+
+  .btn-sm {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 13px;
+    font-family: var(--font-display);
+    font-size: 12px; font-weight: 600;
+    border-radius: 7px;
+    border: 1px solid var(--border2);
+    background: transparent; color: var(--text);
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-sm:hover { background: var(--surface); }
+  .btn-sm:active { transform: scale(0.97); }
+  .btn-sm svg { width: 13px; height: 13px; }
+
+  .spacer { flex: 1; }
+  .line-count { font-size: 11px; color: var(--faint); font-family: var(--font-display); }
+
+  /* ── Mode toggle ── */
+  .mode-group {
+    display: flex;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 3px; gap: 3px;
+    margin-left: auto;
+  }
+
+  .mode-btn {
+    padding: 6px 14px;
+    font-family: var(--font-display);
+    font-size: 12px; font-weight: 600;
+    border-radius: 7px;
+    border: none; background: transparent;
+    color: var(--muted); cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .mode-btn.active {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border2);
+  }
+
+  /* ── Features ── */
+  .section-title {
+    font-family: var(--font-display);
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--faint);
+    margin-bottom: 1rem;
+  }
+
+  .features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 3rem;
+    animation: fadeUp 0.5s 0.2s ease both;
+  }
+
+  .feature {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+    display: flex; align-items: flex-start; gap: 12px;
+    transition: border-color 0.2s;
+  }
+
+  .feature:hover { border-color: var(--border2); }
+
+  .feature-icon {
+    width: 34px; height: 34px;
+    background: var(--accent-dim);
+    border: 1px solid var(--accent-border);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .feature-icon svg { width: 16px; height: 16px; color: var(--accent); }
+  .feature h3 { font-family: var(--font-display); font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .feature p  { font-size: 12px; color: var(--muted); font-family: var(--font-display); line-height: 1.5; }
+
+  /* ── API docs ── */
+  .api-section {
+    margin-bottom: 3rem;
+    animation: fadeUp 0.5s 0.25s ease both;
+  }
+
+  .api-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    margin-bottom: 1rem;
+  }
+
+  .api-card-head {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .method {
+    font-size: 11px; font-weight: 700;
+    font-family: var(--font-display);
+    padding: 3px 8px; border-radius: 5px;
+    background: var(--accent-dim);
+    color: var(--accent);
+    border: 1px solid var(--accent-border);
+    letter-spacing: 0.05em;
+  }
+
+  .endpoint {
+    font-family: var(--font-mono);
+    font-size: 13px; color: var(--text);
+  }
+
+  .api-desc {
+    font-size: 12px; color: var(--muted);
+    font-family: var(--font-display);
+    margin-left: auto;
+  }
+
+  .code-block {
+    padding: 14px 16px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.7;
+    color: #b0b0a8;
+    white-space: pre;
+    overflow-x: auto;
+  }
+
+  /* ── Footer ── */
+  footer {
+    text-align: center;
+    font-size: 12px; color: var(--faint);
+    font-family: var(--font-display);
+    padding-top: 2rem;
+    border-top: 1px solid var(--border);
+    line-height: 1.8;
+    animation: fadeUp 0.5s 0.3s ease both;
+  }
+
+  footer a { color: var(--muted); text-decoration: none; }
+  footer a:hover { color: var(--accent); }
+
+  /* ── Loader ── */
+  .loading-spinner {
+    display: none;
+    width: 14px; height: 14px;
+    border: 2px solid rgba(13,13,15,0.3);
+    border-top-color: #0d0d0f;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--faint); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav>
+  <a class="nav-logo" href="#">
+    <div class="nav-logo-icon">
+      <svg viewBox="0 0 16 16" fill="none"><path d="M2 4h12M2 8h12M2 12h7" stroke="#0d0d0f" stroke-width="1.8" stroke-linecap="round"/><circle cx="13" cy="12" r="2.2" fill="#0d0d0f"/><path d="M12 12l.8.8 1.6-1.6" stroke="#c8f060" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    JSON Converter
+  </a>
+  <div class="nav-links">
+    <a class="nav-link" href="#converter">Converter</a>
+    <a class="nav-link" href="#api">API Docs</a>
+    <a class="nav-link" href="https://github.com" target="_blank">GitHub</a>
+    <span class="nav-badge">v1.0</span>
+  </div>
+</nav>
+
+<div class="page">
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-eyebrow">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      Developer utility
+    </div>
+    <h1>Convert <span>JSON</span> to<br>CSV &amp; SQL instantly</h1>
+    <p class="hero-sub">Paste any JSON array or object. Get a clean CSV file or a SQL <code>CREATE TABLE</code> statement — in one click.</p>
+  </div>
+
+  <!-- Converter -->
+  <div class="converter" id="converter">
+    <div class="converter-header">
+      <div class="converter-title">
+        <span class="dot" id="input-dot"></span>
+        Converter
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span class="converter-meta" id="input-status">paste json to begin</span>
+        <!-- Mode toggle: browser vs API -->
+        <div class="mode-group">
+          <button class="mode-btn active" id="mode-browser" onclick="setMode('browser')">Browser</button>
+          <button class="mode-btn" id="mode-api" onclick="setMode('api')">API</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="split">
+      <!-- Input pane -->
+      <div class="pane">
+        <div class="pane-label">
+          Input JSON
+          <button onclick="loadSample()" style="background:none;border:none;color:var(--muted);font-size:11px;font-family:var(--font-display);cursor:pointer;font-weight:600;">load sample ↓</button>
+        </div>
+        <textarea id="json-input" placeholder='[
+  { "id": 1, "name": "Alice", "role": "engineer" },
+  { "id": 2, "name": "Bob",   "role": "designer" }
+]' spellcheck="false"></textarea>
+        <div class="error-bar" id="error-bar"></div>
+        <div class="stats-bar" id="stats-bar">
+          <span class="stat">rows <b id="s-rows">—</b></span>
+          <span class="stat">cols <b id="s-cols">—</b></span>
+          <span class="stat">fields <b id="s-keys">—</b></span>
+        </div>
+      </div>
+
+      <!-- Output pane -->
+      <div class="pane">
+        <div class="tab-row">
+          <button class="tab active" onclick="switchTab('csv', this)">CSV</button>
+          <button class="tab" onclick="switchTab('sql', this)">SQL</button>
+        </div>
+        <div class="output empty" id="output-area">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Hit Convert to see output
+        </div>
+        <div class="output-footer" id="output-footer">
+          <button class="btn-sm" onclick="copyOutput()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            <span id="copy-label">Copy</span>
+          </button>
+          <button class="btn-sm" onclick="downloadOutput()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download
+          </button>
+          <span class="spacer"></span>
+          <span class="line-count" id="line-count"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <button class="btn btn-primary" id="convert-btn" onclick="convert()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      <div class="loading-spinner" id="spinner"></div>
+      <span id="btn-label">Convert</span>
+    </button>
+    <button class="btn" onclick="clearAll()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+      Clear
+    </button>
+    <!-- Table name input for SQL -->
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-family:var(--font-display);margin-left:auto;">
+      Table name
+      <input type="text" id="table-name" value="my_table"
+        style="background:var(--surface2);border:1px solid var(--border2);color:var(--text);
+               font-family:var(--font-mono);font-size:13px;padding:7px 12px;border-radius:var(--radius);
+               outline:none;width:140px;"
+        placeholder="my_table">
+    </label>
+  </div>
+
+  <!-- Features -->
+  <p class="section-title">What it does</p>
+  <div class="features">
+    <div class="feature">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+      </div>
+      <div>
+        <h3>Type inference</h3>
+        <p>Auto-detects INTEGER, FLOAT, BOOLEAN, TEXT from your actual values</p>
+      </div>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+      </div>
+      <div>
+        <h3>RFC-compliant CSV</h3>
+        <p>Proper escaping for commas, quotes, and newlines inside values</p>
+      </div>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+      </div>
+      <div>
+        <h3>SQL ready</h3>
+        <p>Generates CREATE TABLE + INSERT statements, paste directly into your DB</p>
+      </div>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      </div>
+      <div>
+        <h3>REST API</h3>
+        <p>POST to <code>/api/convert/csv</code> or <code>/api/convert/sql</code> from any app</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- API Docs -->
+  <div class="api-section" id="api">
+    <p class="section-title">API reference</p>
+
+    <div class="api-card">
+      <div class="api-card-head">
+        <span class="method">POST</span>
+        <span class="endpoint">/api/convert/both</span>
+        <span class="api-desc">Returns CSV + SQL as JSON</span>
+      </div>
+      <div class="code-block"><span style="color:var(--faint)">// Request body</span>
+{
+  "data": [ { "id": 1, "name": "Alice" } ],
+  "tableName": "users"
+}
+
+<span style="color:var(--faint)">// Response</span>
+{
+  "csv": "id,name\n1,Alice",
+  "sql": "CREATE TABLE \"users\" (\n  \"id\"  INTEGER,\n  ...",
+  "meta": { "rows": 1, "columns": 2, "keys": ["id","name"] }
+}</div>
+    </div>
+
+    <div class="api-card">
+      <div class="api-card-head">
+        <span class="method">POST</span>
+        <span class="endpoint">/api/convert/csv</span>
+        <span class="api-desc">Returns raw CSV file</span>
+      </div>
+      <div class="code-block">curl -X POST http://localhost:4000/api/convert/csv \
+  -H "Content-Type: application/json" \
+  -d '{"data": [{"id":1,"name":"Alice"},{"id":2,"name":"Bob"}]}' \
+  --output output.csv</div>
+    </div>
+
+    <div class="api-card">
+      <div class="api-card-head">
+        <span class="method">POST</span>
+        <span class="endpoint">/api/convert/sql</span>
+        <span class="api-desc">Returns raw SQL file</span>
+      </div>
+      <div class="code-block">curl -X POST http://localhost:4000/api/convert/sql \
+  -H "Content-Type: application/json" \
+  -d '{"data": [{"id":1,"name":"Alice"}], "tableName": "users"}' \
+  --output output.sql</div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <p>Built with Node.js + Express backend · Vanilla JS frontend · Zero dependencies on the client</p>
+    <p style="margin-top:6px">All conversion runs in-browser in <strong>Browser mode</strong> · Data never leaves your machine</p>
+    <p style="margin-top:10px">
+      <a href="https://github.com" target="_blank">GitHub</a> &nbsp;·&nbsp;
+      <a href="#api">API Docs</a> &nbsp;·&nbsp;
+      <a href="#converter">Back to top</a>
+    </p>
+  </footer>
+</div>
+
+<script>
+  // ── State ───────────────────────────────────────────────────
+  let currentTab = 'csv';
+  let csvOut = '';
+  let sqlOut = '';
+  let mode = 'browser';   // 'browser' | 'api'
+  const API_BASE = 'http://localhost:4000';
+
+  // ── Mode ────────────────────────────────────────────────────
+  function setMode(m) {
+    mode = m;
+    document.getElementById('mode-browser').classList.toggle('active', m === 'browser');
+    document.getElementById('mode-api').classList.toggle('active', m === 'api');
+  }
+
+  // ── Tab ──────────────────────────────────────────────────────
+  function switchTab(tab, el) {
+    currentTab = tab;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    renderOutput();
+  }
+
+  // ── Utils ────────────────────────────────────────────────────
+  function getKeys(rows) {
+    const seen = new Set();
+    rows.forEach(r => { if (r && typeof r === 'object') Object.keys(r).forEach(k => seen.add(k)); });
+    return [...seen];
+  }
+
+  function inferType(vals) {
+    let allBool = true, allInt = true, allNum = true;
+    for (const v of vals) {
+      if (v === null || v === undefined) continue;
+      if (typeof v !== 'boolean') allBool = false;
+      if (typeof v === 'boolean') { allInt = false; allNum = false; continue; }
+      if (typeof v === 'number') { if (!Number.isInteger(v)) allInt = false; continue; }
+      allBool = false; allInt = false; allNum = false;
+    }
+    if (allBool) return 'BOOLEAN';
+    if (allInt)  return 'INTEGER';
+    if (allNum)  return 'FLOAT';
+    return 'TEXT';
+  }
+
+  function toCSV(rows, keys) {
+    const esc = v => {
+      if (v === null || v === undefined) return '';
+      const s = String(v);
+      return (s.includes(',') || s.includes('"') || s.includes('\n'))
+        ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    return [keys.join(','), ...rows.map(r => keys.map(k => esc(r[k])).join(','))].join('\n');
+  }
+
+  function toSQL(rows, keys, tbl) {
+    const types = {};
+    keys.forEach(k => types[k] = inferType(rows.map(r => r[k])));
+    const colDefs = keys.map(k => `  "${k}"  ${types[k]}`).join(',\n');
+    const create = `CREATE TABLE "${tbl}" (\n${colDefs}\n);`;
+    const escVal = (v, t) => {
+      if (v === null || v === undefined) return 'NULL';
+      if (t === 'BOOLEAN') return v ? 'TRUE' : 'FALSE';
+      if (t === 'INTEGER' || t === 'FLOAT') return String(v);
+      return `'${String(v).replace(/'/g, "''")}'`;
+    };
+    const inserts = rows.map(r => {
+      const cols = keys.map(k => `"${k}"`).join(', ');
+      const vals = keys.map(k => escVal(r[k], types[k])).join(', ');
+      return `INSERT INTO "${tbl}" (${cols}) VALUES (${vals});`;
+    });
+    return `${create}\n\n${inserts.join('\n')}`;
+  }
+
+  function highlightSQL(sql) {
+    const kws = ['CREATE','TABLE','INSERT','INTO','VALUES','NOT','NULL','TRUE','FALSE','INTEGER','FLOAT','BOOLEAN','TEXT'];
+    let h = sql.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    kws.forEach(k => { h = h.replace(new RegExp(`\\b${k}\\b`, 'g'), `<span class="kw">${k}</span>`); });
+    h = h.replace(/'([^']*)'/g, `<span class="str">'$1'</span>`);
+    h = h.replace(/\b(\d+\.?\d*)\b/g, `<span class="num">$1</span>`);
+    return h;
+  }
+
+  // ── Render ───────────────────────────────────────────────────
+  function renderOutput() {
+    const el = document.getElementById('output-area');
+    const content = currentTab === 'csv' ? csvOut : sqlOut;
+    if (!content) {
+      el.className = 'output empty';
+      el.innerHTML = `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Hit Convert to see output`;
+      document.getElementById('output-footer').style.display = 'none';
+      return;
+    }
+    el.className = 'output';
+    el.innerHTML = currentTab === 'sql' ? highlightSQL(sqlOut) : escapeHTML(csvOut);
+    const lines = content.split('\n').length;
+    document.getElementById('line-count').textContent = `${lines} line${lines !== 1 ? 's' : ''}`;
+    document.getElementById('output-footer').style.display = 'flex';
+  }
+
+  function escapeHTML(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function setStatus(state) {
+    const dot = document.getElementById('input-dot');
+    const status = document.getElementById('input-status');
+    dot.className = 'dot';
+    if (state === 'ok')    { dot.classList.add('ok');  status.textContent = 'valid json'; }
+    else if (state === 'err') { dot.classList.add('err'); status.textContent = 'invalid json'; }
+    else                  { status.textContent = 'paste json to begin'; }
+  }
+
+  // ── Convert ───────────────────────────────────────────────────
+  async function convert() {
+    const raw = document.getElementById('json-input').value.trim();
+    const errBar = document.getElementById('error-bar');
+    const tableName = document.getElementById('table-name').value.trim() || 'my_table';
+
+    if (!raw) {
+      errBar.style.display = 'block';
+      errBar.textContent = '⚠  Paste a JSON array or object first.';
+      setStatus('err');
+      return;
+    }
+
+    let data;
+    try { data = JSON.parse(raw); }
+    catch(e) {
+      errBar.style.display = 'block';
+      errBar.textContent = `⚠  Invalid JSON — ${e.message}`;
+      setStatus('err');
+      csvOut = ''; sqlOut = '';
+      renderOutput(); return;
+    }
+
+    if (mode === 'api') {
+      await convertViaAPI(data, tableName, errBar);
+    } else {
+      convertInBrowser(data, tableName, errBar);
+    }
+  }
+
+  function convertInBrowser(data, tableName, errBar) {
+    let rows;
+    if (Array.isArray(data)) {
+      rows = data.filter(r => r && typeof r === 'object' && !Array.isArray(r));
+      if (!rows.length) { errBar.style.display='block'; errBar.textContent='⚠  Array contains no objects.'; return; }
+    } else if (data && typeof data === 'object') {
+      rows = [data];
+    } else {
+      errBar.style.display='block'; errBar.textContent='⚠  JSON must be an object or array of objects.'; return;
+    }
+
+    errBar.style.display = 'none';
+    const keys = getKeys(rows);
+    csvOut = toCSV(rows, keys);
+    sqlOut = toSQL(rows, keys, tableName);
+
+    setStatus('ok');
+    document.getElementById('stats-bar').style.display = 'flex';
+    document.getElementById('s-rows').textContent = rows.length;
+    document.getElementById('s-cols').textContent = keys.length;
+    document.getElementById('s-keys').textContent = keys.join(', ');
+    renderOutput();
+  }
+
+  async function convertViaAPI(data, tableName, errBar) {
+    const btn = document.getElementById('convert-btn');
+    const spinner = document.getElementById('spinner');
+    const label = document.getElementById('btn-label');
+    btn.disabled = true;
+    spinner.style.display = 'block';
+    label.style.display = 'none';
+
+    try {
+      const res = await fetch(`${API_BASE}/api/convert/both`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data, tableName }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'API error');
+
+      errBar.style.display = 'none';
+      csvOut = json.csv;
+      sqlOut = json.sql;
+      setStatus('ok');
+      document.getElementById('stats-bar').style.display = 'flex';
+      document.getElementById('s-rows').textContent = json.meta.rows;
+      document.getElementById('s-cols').textContent = json.meta.columns;
+      document.getElementById('s-keys').textContent = json.meta.keys.join(', ');
+      renderOutput();
+    } catch(e) {
+      errBar.style.display = 'block';
+      errBar.textContent = `⚠  API error — ${e.message}. Make sure the backend is running.`;
+      setStatus('err');
+    } finally {
+      btn.disabled = false;
+      spinner.style.display = 'none';
+      label.style.display = 'inline';
+    }
+  }
+
+  // ── Copy / Download ──────────────────────────────────────────
+  function copyOutput() {
+    const content = currentTab === 'csv' ? csvOut : sqlOut;
+    if (!content) return;
+    navigator.clipboard.writeText(content).then(() => {
+      const lbl = document.getElementById('copy-label');
+      lbl.textContent = 'Copied!';
+      setTimeout(() => lbl.textContent = 'Copy', 1600);
+    });
+  }
+
+  function downloadOutput() {
+    const content = currentTab === 'csv' ? csvOut : sqlOut;
+    if (!content) return;
+    const ext  = currentTab;
+    const mime = ext === 'csv' ? 'text/csv' : 'text/plain';
+    const blob = new Blob([content], { type: mime });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `output.${ext}`;
+    a.click();
+  }
+
+  // ── Sample / Clear ───────────────────────────────────────────
+  function loadSample() {
+    document.getElementById('json-input').value = JSON.stringify([
+      { "id": 1, "name": "Alice Nguyen",  "role": "engineer", "salary": 95000, "active": true,  "joined": "2021-03-15" },
+      { "id": 2, "name": "Bob Okafor",    "role": "designer",  "salary": 82000, "active": false, "joined": "2022-07-01" },
+      { "id": 3, "name": "Carol Smith",   "role": "manager",   "salary": 110000,"active": true,  "joined": "2019-11-20" },
+      { "id": 4, "name": "Dan Lee",       "role": "analyst",   "salary": 74000, "active": true,  "joined": "2023-01-08" }
+    ], null, 2);
+    document.getElementById('error-bar').style.display = 'none';
+    document.getElementById('stats-bar').style.display = 'none';
+    setStatus('ok');
+    csvOut = ''; sqlOut = '';
+    renderOutput();
+  }
+
+  function clearAll() {
+    document.getElementById('json-input').value = '';
+    document.getElementById('error-bar').style.display = 'none';
+    document.getElementById('stats-bar').style.display = 'none';
+    setStatus('empty');
+    csvOut = ''; sqlOut = '';
+    renderOutput();
+  }
+
+  // ── Live validation ──────────────────────────────────────────
+  document.getElementById('json-input').addEventListener('input', function() {
+    const v = this.value.trim();
+    if (!v) { setStatus('empty'); return; }
+    try { JSON.parse(v); setStatus('ok'); }
+    catch(e) { setStatus('err'); }
+  });
+</script>
+</body>
+</html>
